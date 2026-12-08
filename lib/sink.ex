@@ -18,6 +18,10 @@ defmodule Membrane.MoQ.Sink do
     * `{:disconnected, reason :: String.t()}`
         when the session drops after setup. The sink takes no action on its own;
         the parent decides whether to tear it down.
+    * `{:track_used, track :: ExMoQ.Native.track()}`
+        when a track gains its first subscriber.
+    * `{:track_unused, track :: ExMoQ.Native.track()}`
+        when a track loses its last subscriber.
   """
   use Membrane.Sink
 
@@ -153,6 +157,20 @@ defmodule Membrane.MoQ.Sink do
   def handle_info({:moq_disconnected, reason}, _ctx, state) do
     Membrane.Logger.warning("MoQ session disconnected: #{inspect(reason)}")
     {[notify_parent: {:disconnected, reason}], state}
+  end
+
+  @impl true
+  def handle_info({:moq_track_used, broadcast, track}, _ctx, %State{broadcast: broadcast} = state) do
+    {[notify_parent: {:track_used, track}], state}
+  end
+
+  @impl true
+  def handle_info(
+        {:moq_track_unused, broadcast, track},
+        _ctx,
+        %State{broadcast: broadcast} = state
+      ) do
+    {[notify_parent: {:track_unused, track}], state}
   end
 
   @impl true
